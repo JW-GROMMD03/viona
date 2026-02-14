@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💘 Viona · Valentine's Lottery Experience 💘</title>
+  <!-- external CSS -->
+  <link rel="stylesheet" href="valentines.css">
+  <!-- font & icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <!-- Floating romantic elements container -->
+  <div class="floating-hearts" id="floatingHearts"></div>
+  <div class="floating-balloons" id="floatingBalloons"></div>
+
+  <!-- Fireworks canvas container -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Audio elements (hidden) -->
+  <audio id="spinSound" preload="auto">
+    <source src="data:audio/wav;base64,//uQRAAAAWJ... (short base64 lottery spin sound would go here)" type="audio/wav">
+    <!-- In production, you'd host actual sound files. For demo, we'll use Web Audio API fallback -->
+  </audio>
+  <audio id="winSound" preload="auto">
+    <source src="data:audio/wav;base64,//uQRAAAAWJ..." type="audio/wav">
+  </audio>
+  <audio id="tickSound" preload="auto">
+    <source src="data:audio/wav;base64,//uQRAAAAWJ..." type="audio/wav">
+  </audio>
+
+  <!-- VALENTINE POPUP (shown first) -->
+  <div id="valentinePopup" class="popup-overlay">
+    <div class="popup-card">
+      <div class="popup-inner">
+        <h2>💌 My Beautiful Viona 💌</h2>
+        <div class="popup-question">Will you be my Valentine?</div>
+        <div class="popup-buttons">
+          <button class="btn-popup btn-yes" id="popupYes">❤️ YES, I WILL ❤️</button>
+          <button class="btn-popup btn-no" id="popupNo">💔 Maybe later</button>
+        </div>
+        <div class="popup-footer">(only a yes unlocks our magical journey)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROMANTIC FLOATING CARD (30-second countdown) -->
+  <div id="romanticCardContainer" class="card-container hidden">
+    <div class="romantic-floating-card" id="romanticCard">
+      <div class="card-inner">
+        <div class="card-front">
+          <div class="card-heart">❤️</div>
+          <h2>My Dearest Viona,</h2>
+          <div class="card-message">
+            <p>From the moment I met you,</p>
+            <p>my world became more colorful.</p>
+            <p>Your smile lights up my darkest days,</p>
+            <p>and your laugh is my favorite melody.</p>
+            <p class="signature">Forever yours,</p>
+            <p class="signature-name">[Your Name] ❤️</p>
+          </div>
+          <div class="card-countdown" id="countdownDisplay">30</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME CONTAINER (hidden until after countdown) -->
+  <div class="game-container hidden" id="gameContainer">
+    <!-- Photo gallery (3 interchanging pictures) -->
+    <div class="photo-gallery" id="photoGallery">
+      <div class="gallery-track">
+        <div class="gallery-slide active" style="background-image: url('viona.jpeg')">💑</div>
+        <div class="gallery-slide" style="background-image: url('viona_2.jpeg')">💕</div>
+        <div class="gallery-slide" style="background-image: url('viona_3.jpeg')">💖</div>
+      </div>
+    </div>
+
+    <!-- Progress tracker -->
+    <div class="progress-tracker" id="progressTracker">
+      <div class="progress-step completed" data-step="1">🎁 Gift</div>
+      <div class="progress-step" data-step="2">🏠 Weekend</div>
+      <div class="progress-step" data-step="3">🍽️ Supper</div>
+      <div class="progress-step" data-step="4">👩‍🍳 Cook</div>
+    </div>
+
+    <!-- Previous wins display -->
+    <div class="wins-display" id="winsDisplay">
+      <h3>✨ Your Lucky Wins ✨</h3>
+      <div class="wins-list" id="winsList"></div>
+    </div>
+
+    <!-- main valentine interface -->
+    <div class="valentine-card" id="app">
+      <h1>💋 Viona's Lottery of Love 💋</h1>
+      
+      <!-- Time check warning -->
+      <div id="timeWarning" class="time-warning hidden"></div>
+
+      <!-- agreement & communication reminder -->
+      <div class="small-note" id="agreementNote">
+        <i class="fas fa-heart" style="color:#d43f6b;"></i> 
+        Whatever you spin will be <strong>final & communicated to me</strong>! 
+        Do you agree?
+      </div>
+      <div style="display: flex; align-items: center; justify-content: center; margin: 10px 0 15px;">
+        <input type="checkbox" id="agreeCheck" class="checkbox-agree"> 
+        <label for="agreeCheck"><strong>Yes, I agree 💘</strong></label>
+      </div>
+      
+      <!-- SPIN 1: Gift wheel (lottery style) -->
+      <div id="spin1Section" class="spin-area">
+        <h2>🎰 Spin for Your Gift 🎰</h2>
+        <div class="lottery-machine" id="lotteryMachine">
+          <div class="lottery-window">
+            <div class="lottery-strip" id="giftStrip">
+              <span>dinner</span><span>phone</span><span>necklace</span><span>clothes</span><span>8K</span><span>2K</span><span>1K</span><span>🍫chocolate🍫</span><span>flowers</span><span>date</span>
+              <!-- Duplicate for smooth loop -->
+              <span>dinner</span><span>phone</span><span>necklace</span><span>clothes</span><span>8K</span><span>2K</span><span>1K</span><span>🍫chocolate🍫</span><span>flowers</span><span>date</span>
+            </div>
+          </div>
+          <div class="lottery-pointer">👇</div>
+        </div>
+        <div class="button-group">
+          <button class="btn btn-spin" id="spinGiftBtn" disabled><i class="fas fa-sync-alt"></i> SPIN LOTTERY (15s)</button>
+        </div>
+        <div class="spin-timer" id="spinTimer"></div>
+        <div id="spin1Message" class="toast-message hidden"></div>
+      </div>
+
+      <!-- SPIN 2: Weekend place -->
+      <div id="spin2Section" class="spin-area hidden">
+        <h2>💒 Weekend Getaway Spin 💒</h2>
+        <div class="lottery-machine small">
+          <div class="lottery-window">
+            <div class="lottery-strip" id="placeStrip">
+              <span>her place</span><span>my place</span><span>her place</span><span>my place</span>
+            </div>
+          </div>
+          <div class="lottery-pointer">👇</div>
+        </div>
+        <button class="btn btn-spin" id="spinPlaceBtn">SPIN FOR WEEKEND</button>
+        <div class="spin-timer" id="spinTimer2"></div>
+        <div id="spin2Message" class="toast-message hidden"></div>
+      </div>
+
+      <!-- SPIN 3: Gift boxes supper -->
+      <div id="giftBoxSection" class="hidden">
+        <h2>🍽️ Choose Your Supper Box 🍽️</h2>
+        <div class="gift-box-grid" id="giftBoxContainer"></div>
+        <div id="giftBoxReveal" class="toast-message hidden"></div>
+      </div>
+
+      <!-- SPIN 4: Who cooks -->
+      <div id="spin4Section" class="spin-area hidden">
+        <h2>👩‍🍳 Who Cooks? Spin 👨‍🍳</h2>
+        <div class="lottery-machine small">
+          <div class="lottery-window">
+            <div class="lottery-strip" id="cookStrip">
+              <span>herself</span><span>me</span><span>both of us</span><span>herself</span><span>me</span><span>both of us</span>
+            </div>
+          </div>
+          <div class="lottery-pointer">👇</div>
+        </div>
+        <button class="btn btn-spin" id="spinCookBtn">SPIN FOR COOK</button>
+        <div class="spin-timer" id="spinTimer4"></div>
+        <div id="spin4Message" class="toast-message hidden"></div>
+      </div>
+
+      <!-- Error message container -->
+      <div id="errorMessage" class="error-message hidden"></div>
+
+      <footer>made with 💖 for my Viona • Valentine's magic</footer>
+    </div>
+  </div>
+
+  <!-- Congratulations Popup (with fireworks) -->
+  <div id="congratsPopup" class="congrats-overlay hidden">
+    <div class="congrats-card">
+      <h2>🎉 CONGRATULATIONS! 🎉</h2>
+      <div class="congrats-content" id="congratsContent"></div>
+      <button class="btn" id="closeCongrats">Continue Journey ❤️</button>
+    </div>
+  </div>
+
+  <!-- external JavaScript -->
+  <script src="valentines.js"></script>
+</body>
+</html>
